@@ -1,5 +1,5 @@
 // Offline-Speicher für die installierte App. Bei jeder neuen Version VERSION hochzählen (macht build.py automatisch).
-const VERSION = 'oche-443180ceab';
+const VERSION = 'oche-897157a623';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
