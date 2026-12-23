@@ -1,12 +1,12 @@
 {
-  "name": "Oche Darts",
-  "short_name": "Oche",
+  "name": "Darts Wars",
+  "short_name": "Darts Wars",
   "description": "Private Dart-Scoring-App mit Kamera-Erkennung, Bots und Trainingsspielen",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#070b14",
   "theme_color": "#070b14",
   "icons": [

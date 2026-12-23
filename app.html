@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Oche Darts</title>
+<title>Darts Wars</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#151b1e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,6 +49,8 @@ input{font:inherit;color:var(--fg)}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand h1{font-family:var(--f-display);font-weight:700;font-size:34px;letter-spacing:.5px;margin:0;line-height:1;display:flex;align-items:center;gap:10px}
 .brand h1 svg{width:30px;height:30px}
+.brand h1{white-space:nowrap}.brand h1 svg{flex:none}
+@media(max-width:480px){.brand h1{font-size:20px;gap:7px}.brand h1 svg{width:24px;height:24px}}
 .tabs{display:flex;background:var(--surface);border-radius:999px;padding:3px}
 .tabs button{padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
 .tabs button[aria-pressed="true"]{background:var(--surface-2);color:var(--fg)}
@@ -261,6 +263,29 @@ input{font:inherit;color:var(--fg)}
 .vrow{display:flex;gap:8px}
 .vrow select{flex:1;min-width:0;background:var(--surface);color:var(--fg);border:1.5px solid var(--line);border-radius:8px;padding:10px;font:inherit}
 .vrow .btn2{width:auto;padding:10px 14px}
+.mcwrap{width:100%;height:100%;display:flex;flex-direction:column;gap:6px;min-height:0}
+.mcboard{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.mcstat{text-align:center;font-weight:600;font-size:14px;line-height:1.35;min-height:19px}
+.mcbar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mcbar[hidden]{display:none}
+.mcbar canvas{width:100%;max-height:15vh;object-fit:contain;border-radius:8px;background:#000;cursor:pointer;display:block}
+.mcbtns{display:flex;gap:6px}
+.mcbtns button{flex:1;background:var(--surface);border-radius:8px;padding:7px;font-size:13px;font-weight:600}
+/* PC-Fenster: Punkte links, Scheibe und Kameras groß rechts */
+@media (min-width:900px) and (min-height:480px){
+  #app:has(.mcwrap){max-width:1500px}
+  .game:has(.mcwrap){display:grid;grid-template-columns:minmax(320px,2fr) 3fr;grid-template-rows:auto auto auto auto auto 1fr auto;column-gap:18px}
+  .game:has(.mcwrap)>*{grid-column:1;min-width:0}
+  .game:has(.mcwrap)>.gact{grid-row:7}
+  .game:has(.mcwrap)>.input{grid-column:2;grid-row:1/-1}
+}
+.mcset{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding:12px 16px}
+.mchead{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.mchead .mctabs{flex:1;max-width:480px}
+.mcdone{color:var(--accent);font-weight:700;font-size:17px;padding:8px;white-space:nowrap}
+.mcstage{flex:1;min-height:0;width:100%;border-radius:12px;touch-action:none;cursor:crosshair}
+.mcstep{margin:0;text-align:center;font-size:16px;line-height:1.4;min-height:44px}
+.mcset .row{display:flex;gap:8px;max-width:760px;width:100%;margin:0 auto}
 .camwrap{width:100%;height:100%;display:flex;flex-direction:column}
 .camwrap .camhead,.camwrap .camtips{display:none}
 .camstage{position:relative;flex:1;min-height:0;background:#000;border-radius:18px;overflow:hidden}
@@ -481,17 +506,47 @@ const applySkin=()=>{document.documentElement.dataset.skin=P.skin;document.query
 applySkin();
 let AC=null;
 function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
-function tone(f,t0,dur,type='sine',vol=.18,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);g.gain.setValueAtTime(0.0001,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol,a.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05)}
 // Dumpfer Einschlag: tiefes Rauschen und ein kurzer, weicher Bass statt eines hellen Klicks
 function thud(cut,vol,body){const a=ac();if(!a)return;const t=a.currentTime,n=Math.floor(a.sampleRate*.14),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<n;i++){last=last*.6+(Math.random()*2-1)*.4;d[i]=last*Math.exp(-i/(a.sampleRate*.018))}
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=cut;f.Q.value=.6;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start(t);
   const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.setValueAtTime(body,t);o.frequency.exponentialRampToValueAtTime(body*.55,t+.11);og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(vol*.55,t+.006);og.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(og).connect(a.destination);o.start(t);o.stop(t+.16)}
+// Weltraum-Geräusche, komplett selbst erzeugt (keine fremden Aufnahmen)
+let BUS=null,sfxEnd=0;
+const busy=s=>{sfxEnd=Date.now()+s*1000};
+function bus(){const a=ac();if(!a)return null;if(BUS&&BUS.a===a)return BUS;
+  const c=a.createDynamicsCompressor(),g=a.createGain(),rv=a.createConvolver(),wet=a.createGain(),n=Math.floor(a.sampleRate*1.1),b=a.createBuffer(2,n,a.sampleRate);
+  for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+  rv.buffer=b;wet.gain.value=.22;g.gain.value=.75;c.threshold.value=-14;c.ratio.value=6;
+  c.connect(g);rv.connect(wet).connect(c);g.connect(a.destination);return BUS={a,out:c,rv}}
+const env=(g,t,v,at,dur)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur)};
+// Laserschuss wie ein angeschlagenes Stahlseil: hohe Töne zuerst, dann rasch fallend, mit metallischem Nachhall
+function blast(t0,top,low,dur,vol){const B=bus();if(!B)return;const a=B.a,sr=a.sampleRate,n=Math.floor(sr*(dur+.12)),b=a.createBuffer(1,n,sr),d=b.getChannelData(0),D=Math.floor(sr*.0063);let ph=0;
+  for(let i=0;i<n;i++){const t=i/sr,f=low+(top-low)/Math.pow(1+t/(dur*.16),2);ph+=2*Math.PI*f/sr;const e=t<dur?Math.min(1,t/.002)*Math.pow(1-t/dur,1.6):0;
+    d[i]=(Math.sin(ph+1.4*Math.sin(ph*.5))*.75+Math.sin(ph*2.01)*.2)*e+(i>=D?d[i-D]*.45:0)}
+  const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=vol;s.connect(g);g.connect(B.out);g.connect(B.rv);s.start(a.currentTime+t0)}
+// Rauschen mit wanderndem Filter: Explosion (fallend) oder Triebwerk (steigend)
+function whoosh(t0,dur,f1,f2,vol,at=.01,type='lowpass',q=.7){const B=bus();if(!B)return;const a=B.a,t=a.currentTime+t0,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,vol,at,dur);s.connect(f).connect(g);g.connect(B.out);g.connect(B.rv);s.start(t)}
+function synth(t0,dur,type,f1,f2,vol,at=.01,wob=0,cut=2400){const B=bus();if(!B)return;const a=B.a,t=a.currentTime+t0,o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  if(wob){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=wob;lg.gain.value=f1*.12;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+dur)}
+  f.type='lowpass';f.frequency.value=cut;env(g,t,vol,at,dur);o.connect(f).connect(g);g.connect(B.out);g.connect(B.rv);o.start(t);o.stop(t+dur+.05)}
+const boom=(t0,vol)=>{whoosh(t0,.7,1400,60,vol);synth(t0,.55,'sine',120,32,vol*1.1)};
+// Kleiner Roboter: ein paar schnelle Pfeif- und Zwitschertöne
+const droid=(t0,n)=>{for(let i=0;i<n;i++){const f=900+Math.random()*1500;synth(t0+i*.1,.085,i%3?'sine':'triangle',f,f*(Math.random()<.5?1.7:.6),.2,.008,i%2?28:0,6000)}};
+// Sprung in den Hyperraum: Triebwerk zieht hoch, dann Knall
+const jump=t0=>{whoosh(t0,.95,180,5200,.5,.8,'bandpass',1.2);synth(t0,.95,'sawtooth',55,440,.16,.8);synth(t0,.95,'sawtooth',55.7,446,.16,.8);boom(t0+.92,.75)};
+const brass=(t0,dur,fs,vol)=>fs.forEach(f=>{synth(t0,dur,'sawtooth',f,f,vol,.05,0,1900);synth(t0,dur,'sawtooth',f*1.005,f*1.005,vol,.05,0,1500)});
 const sfx={
-  hit(d){if(!P.sound)return;if(!d.seg){thud(260,.45,70);return}thud(d.mult>1?650:520,.95,d.mult>1?120:100)},
-  bust(){if(!P.sound)return;tone(330,0,.18,'square',.07,220);tone(220,.16,.3,'square',.07,140)},
-  big(){if(!P.sound)return;[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.22,'triangle',.11))},
-  check(){if(!P.sound)return;[784,988,1319].forEach((f,i)=>tone(f,i*.07,.3,'sine',.12))},
-  win(){if(!P.sound)return;[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.11,i===5?.6:.2,'triangle',.12))}
+  hit(d){if(!P.sound)return;
+    if(!d.seg){busy(.25);thud(260,.45,70);synth(0,.24,'triangle',210,70,.22);return}
+    if(d.mult===3){busy(.45);blast(0,5200,150,.34,.5);boom(.05,.4)}
+    else if(d.mult===2){busy(.4);blast(0,4300,230,.2,.42);blast(.11,4700,250,.24,.42)}
+    else{busy(.25);blast(0,3800,190,.22,.4);thud(520,.5,100)}},
+  bust(){if(!P.sound)return;busy(.95);synth(0,.95,'sawtooth',440,70,.75,.01,11,1800);synth(.02,.9,'square',220,45,.35,.01,7,1100);whoosh(.1,.8,900,90,.5)},
+  big(){if(!P.sound)return;busy(1.25);jump(0)},
+  check(){if(!P.sound)return;busy(1);whoosh(0,.4,300,3500,.7,.2,'bandpass',2);synth(0,.9,'sawtooth',110,115,.45,.15,5,1000);droid(.3,6)},
+  win(){if(!P.sound)return;busy(2.3);jump(0);brass(1,.22,[262,330],.1);brass(1.22,.22,[294,370],.1);brass(1.44,1.3,[196,294,392,494],.1)},
+  test(){if(!P.sound)return;blast(0,3800,190,.22,.4);setTimeout(()=>sfx.hit({seg:20,mult:2}),700);setTimeout(()=>sfx.hit({seg:20,mult:3}),1500);setTimeout(()=>sfx.bust(),2500);setTimeout(()=>sfx.big(),4000);setTimeout(()=>sfx.check(),6000)}
 };
 let VOICES=[];
 function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^de([-_]|$)/i.test(v.lang))}catch(e){VOICES=[]}}
@@ -499,10 +554,52 @@ loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{const had
 // Beste deutsche Stimme: neuronale/natürliche Online-Stimmen zuerst
 function bestVoice(){
   if(P.voiceName){const v=VOICES.find(v=>v.name===P.voiceName);if(v)return v}
-  const sc=v=>(/natural|neural|premium|enhanced|wavenet/i.test(v.name)?20:0)+(/online/i.test(v.name)?8:0)+(/google/i.test(v.name)?6:0)+(v.localService?0:3)+(/de-DE/i.test(v.lang)?1:0);
+  // Mehrsprachige Edge-Stimmen sind auf Gespräche ausgelegt und klingen am lebendigsten; Florian als Ansager
+  const sc=v=>(/multilingual|mehrsprachig/i.test(v.name)?6:0)+(/florian/i.test(v.name)?2:0)+(/natural|neural|premium|enhanced|wavenet/i.test(v.name)?20:0)+(/online/i.test(v.name)?8:0)+(/google/i.test(v.name)?6:0)+(v.localService?0:3)+(/de-DE/i.test(v.lang)?1:0);
   return VOICES.slice().sort((a,b)=>sc(b)-sc(a))[0]||null;
 }
-function say(t){if(!P.voice)return;try{const u=new SpeechSynthesisUtterance(t),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='de-DE';u.rate=.95;u.pitch=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+// Zahlen als Wörter: sonst liest die Stimme "30." als "dreißigste"
+function zahl(n){
+  const E=['null','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'],Z=['','','zwanzig','dreißig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig'];
+  const u=k=>k<20?E[k]:(k%10?E[k%10]+'und':'')+Z[k/10|0],h=k=>(k>99?(n<200?'':E[k/100|0])+'hundert':'')+(k%100||!k?u(k%100):'');
+  const w=(n>999?E[n/1000|0]+'tausend':'')+(n%1000||!n?h(n%1000):'');return n%100===1?w+'s':w;
+}
+const Zahl=n=>{const w=zahl(n);return w[0].toUpperCase()+w.slice(1)};
+// Mehrere Teile werden mit deutlicher Pause nacheinander gesprochen: erst der Wurf, dann der Rest
+const SAY_PAUSE=900;let sayRun=0,sayU=null,sayUntil=0;
+const talking=()=>Date.now()<sayUntil;
+function hush(){sayRun++;sayUntil=0;try{speechSynthesis.cancel()}catch(e){}}
+// Ansager: eigene Figuren mit eigenem Tonfall und eigenen Sprüchen, keine nachgemachten Originalstimmen
+const CALLERS={
+  normal:{name:'Normal',pitch:1,rate:1},
+  lord:{name:'Dunkler Lord',voice:/conrad/i,pitch:.3,rate:.78,breath:true,top:['Hundertachtzig. Beeindruckend.'],hi:['Stark.','Sehr gut.','So muss es sein.'],zero:['Enttäuschend.'],bust:['Bust. Du hast versagt.','Bust. Wie bedauerlich.'],leg:'Game Shot. Das Leg ist entschieden.',match:'Game Shot. Das Match ist entschieden. Niemand hält dich auf.'},
+  pilot:{name:'Schmuggler',voice:/killian/i,pitch:1.18,rate:1.1,
+    top:['Hundertachtzig! Dreimal hintereinander, das schafft auch nicht jeder.','Hundertachtzig! Alle drei drin, und keiner beschwert sich.'],
+    hi:['Na, der saß aber tief!','Und das war erst das Vorspiel.','Ich weiß, ich weiß. Das höre ich öfter.','Und dabei hab ich mich noch gar nicht angestrengt.'],
+    low:['Na ja, auf die Größe kommt es ja angeblich nicht an.','Du willst mich wohl nur heiß machen, was?','Das üben wir beide nochmal.'],
+    zero:['Keine Sorge, das passiert jedem mal.','Knapp daneben. Ich verrat es keinem.'],
+    bust:['Bust! Da war wohl jemand zu stürmisch.','Bust! Immer diese Ungeduld kurz vor dem Höhepunkt.'],
+    leg:'Game Shot! Rein, raus, Leg gewonnen.',match:'Game Shot, und das Match! Na, wie war ich?'}
+};
+const caller=()=>CALLERS[P.caller]||CALLERS.normal;
+const pick=a=>a[Math.random()*a.length|0];
+function callerVoice(){const c=caller(),n=v=>/natural/i.test(v.name);if(!c.voice)return bestVoice();
+  return VOICES.find(v=>c.voice.test(v.name)&&n(v))||VOICES.find(v=>/florian/i.test(v.name)&&n(v))||VOICES.find(v=>/stefan|conrad|male\b/i.test(v.name)&&!/female/i.test(v.name))||bestVoice()}
+// Geworfene Punkte im Tonfall des Ansagers
+function ansage(sc,bust){const c=caller();
+  if(bust)return c.bust?pick(c.bust):'Bust!';
+  if(sc===180&&c.top)return pick(c.top);
+  return Zahl(sc)+(sc>=100&&!c.breath?'!':'.')+(sc>=100&&c.hi?' '+pick(c.hi):sc===0&&c.zero?' '+pick(c.zero):sc<20&&c.low&&Math.random()<.5?' '+pick(c.low):'')}
+// Atemzug durch eine Maske: ein, kurze Lücke, aus
+function breath(){whoosh(0,.85,320,1000,3,.6,'bandpass',3.5);whoosh(0,.85,1400,2600,.7,.6,'bandpass',4);whoosh(1,1.25,750,190,3.8,.2,'bandpass',2.5);whoosh(1,1.25,260,110,2.4,.25)}
+function say(...parts){
+  if(!P.voice)return;hush();loadVoices();const run=sayRun,c=caller();sayUntil=Date.now()+14000;
+  const next=(i,off)=>{if(run!==sayRun)return;if(i>=parts.length){sayUntil=0;return}try{
+    const u=sayU=new SpeechSynthesisUtterance(parts[i]),v=off?VOICES.find(v=>v.localService&&/stefan/i.test(v.name))||VOICES.find(v=>v.localService):callerVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='de-DE';u.rate=c.rate;u.pitch=c.pitch;
+    // Online-Stimmen hängen selbst rund eine Sekunde Stille an
+    u.onend=()=>{if(run!==sayRun)return;const more=i+1<parts.length;if(c.breath)breath();setTimeout(()=>next(i+1),!more?0:c.breath?1700:v&&/natural/i.test(v.name)?0:SAY_PAUSE)};u.onerror=()=>{if(run!==sayRun)return;if(off)sayUntil=0;else next(i,true)};/* Online-Stimme ausgefallen: denselben Satz mit der Windows-Stimme */speechSynthesis.speak(u)}catch(e){}};
+  setTimeout(()=>next(0),Math.max(0,P.sound?sfxEnd-Date.now():0)); // erst das Geräusch ausklingen lassen
+}
 // Konfetti und Luftschlangen auf einem Canvas
 let fxRun=0;
 function celebrate(power){
@@ -594,7 +691,7 @@ const MODES={
       const rest=x.rem[p];
       return {txt:res==='bust'?'Bust':String(sc), flash:res==='bust'?['Bust','bust']:sc===180?['180!','hot']:sc>=100?[String(sc),'hot']:null,
         party:res==='leg'?0:sc===180?2:sc>=140?.8:0,
-        say:res==='leg'?'':`${res==='bust'?'Bust.':sc===180?'Hundertachtzig!':sc===0?'Null.':sc+'.'} Rest: ${rest}`};
+        say:res==='leg'?'':[ansage(sc,res==='bust'),'Rest '+zahl(rest)+'.']};
     },
     turnTotal:(g,p,turn)=>sum(turn),
     big:(g,p)=>g.x.rem[p],
@@ -712,7 +809,7 @@ const MODES={
     info:g=>`Count Up · ${g.opts.cuRounds} Runden`,
     init(g){const n=g.players.length;g.r={rd:zeros(n),score:zeros(n)}},
     dart(g,p){g.st[p].darts++;return 'cont'},
-    turnEnd(g,p,res,turn){const sc=sum(turn);g.r.score[p]+=sc;g.r.rd[p]++;g.st[p].score=g.r.score[p];return {txt:'+'+sc,flash:sc===180?['180!','hot']:sc>=100?[String(sc),'hot']:null,party:sc===180?2:0,say:sc===180?'Hundertachtzig!':String(sc)}},
+    turnEnd(g,p,res,turn){const sc=sum(turn);g.r.score[p]+=sc;g.r.rd[p]++;g.st[p].score=g.r.score[p];return {txt:'+'+sc,flash:sc===180?['180!','hot']:sc>=100?[String(sc),'hot']:null,party:sc===180?2:0,say:ansage(sc)}},
     ...roundOf(g=>g.opts.cuRounds),
     turnTotal:(g,p,turn)=>sum(turn),
     big:(g,p)=>g.r.score[p],
@@ -868,13 +965,13 @@ function endTurn(g,res){
   const total=M.turnTotal(g,p,turn);
   const out=M.turnEnd(g,p,res,turn);
   // Aufnahme kurz stehen lassen, wie bei Autodarts
-  const pull=S.input==='cam'&&!!CAM.mask&&!isBot(g,p)&&res!=='leg'&&CAM.count>0;
+  const pull=S.input==='cam'&&camReady()&&!isBot(g,p)&&res!=='leg'&&camCount()>0;
   S.disp={p,turn,total:res==='bust'?'BUST':total,txt:out.txt,bust:res==='bust',pull,until:pull?Infinity:Date.now()+(isBot(g,p)?1500:1800)};
   g.last[p]={d:turn.map(lab),txt:out.txt};
   g.turn=[];
   if(out.flash) flash(...out.flash);
   if(out.flash&&out.flash[1]==='bust') sfx.bust(); else if(out.party) {sfx.big();celebrate(out.party)} else if(out.flash&&out.flash[1]==='hot') sfx.big();
-  if(out.say) say(out.say);
+  if(out.say) say(...[].concat(out.say));
   if(res==='leg') return legWon(g,p);
   if(M.allDone&&M.allDone(g)) return legWon(g,M.best(g));
   const n=g.players.length;
@@ -883,8 +980,8 @@ function endTurn(g,res){
 function legWon(g,p){
   g.legsWon[p]++;
   const multi=g.players.length>1;
-  if(g.legsWon[p]>=g.legsToWin){g.done=true;g.winner=p;saveHistory(g);S.sheet='result';buzz([30,40,30]);sfx.win();if(!isBot(g,p)||!multi)celebrate(2.2);say(g.mode==='x01'?'Game Shot, und das Match':(multi?g.players[p]+' gewinnt':'Geschafft'))}
-  else{g.pause={winner:p};S.sheet='leg';sfx.check();if(!isBot(g,p))celebrate(1);say(g.mode==='x01'?'Game Shot, und das Leg':'Leg gewonnen')}
+  if(g.legsWon[p]>=g.legsToWin){g.done=true;g.winner=p;saveHistory(g);S.sheet='result';buzz([30,40,30]);sfx.win();if(!isBot(g,p)||!multi)celebrate(2.2);say(caller().match&&g.mode==='x01'?caller().match:g.mode==='x01'?'Game Shot, und das Match':(multi?g.players[p]+' gewinnt':'Geschafft'))}
+  else{g.pause={winner:p};S.sheet='leg';sfx.check();if(!isBot(g,p))celebrate(1);say(caller().leg&&g.mode==='x01'?caller().leg:g.mode==='x01'?'Game Shot, und das Leg':'Leg gewonnen')}
 }
 function nextLeg(){const g=S.game;g.pause=null;g.leg++;g.starter=(g.starter+1)%g.players.length;initLeg(g);S.sheet=null;persist();render()}
 function saveHistory(g){
@@ -901,10 +998,12 @@ function scheduleBot(){
   clearTimeout(botT);
   const g=S.game;
   if(S.view!=='game'||!g||g.done||g.pause||S.sheet||!isBot(g,g.cur)||(S.disp&&S.disp.pull&&dispOn())) return;
-  botT=setTimeout(()=>{
+  const go=()=>{
     const g2=S.game;if(!g2||!isBot(g2,g2.cur)||g2.done||g2.pause||S.sheet)return;
+    if(g2.turn.length===2&&talking()){botT=setTimeout(go,150);return} // letzte Ansage erst ausreden lassen
     throwDart(botThrow(g2.bots[g2.cur],MODES[g2.mode].aim(g2,g2.cur)),true);
-  },g.turn.length?700:(dispOn()?S.disp.until-Date.now()+500:900));
+  };
+  botT=setTimeout(go,g.turn.length?700:(dispOn()?S.disp.until-Date.now()+500:900));
 }
 
 /* ================= Kamera-Scoring ================= */
@@ -1208,6 +1307,396 @@ async function mountCam(area){
   if(!CAM.calib&&!CAM.calibrating)camOpenCalib();
 }
 
+/* ================= Drei USB-Kameras (PC) ================= */
+// Jede Kamera schaut schräg auf die Scheibe. Aus dem Bildunterschied bestimmt sie nur die Achse des Darts. Diese Achse
+// ergibt auf der Scheibenebene eine Gerade durch die Spitze; der Schnittpunkt der Geraden aller Kameras ist der Treffer.
+// Die Spitze selbst muss dafür nicht sichtbar sein.
+const isPhone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/i.test(navigator.platform||''));
+const camMulti=()=>P.camMode?P.camMode==='multi':!isPhone;
+const camReady=()=>camMulti()?mcUsable().length>=2:!!CAM.mask;
+const camCount=()=>camMulti()?MC.count:CAM.count;
+const MW=640,MC_ANG=[9,99,189,279],MC_LBL=['20|1','6|10','3|19','11|14'];
+const MC_BOARD=MC_ANG.map(a=>[Math.sin(a*Math.PI/180)*170,-Math.cos(a*Math.PI/180)*170]);
+const MC={cams:[],on:false,starting:null,timer:null,err:'',status:'',count:0,hold:false,lastMotion:0,cand:null,oneSince:0,bigSince:0,emptyT:0,
+  el:null,set:null,sel:0,drag:-1,calib:store.get('mcalib',{}),lastHit:null};
+const mcUsable=()=>MC.cams.filter(c=>c.m&&c.idx&&c.live);
+
+/* --- Geometrie: Homographie, Linsenverzeichnung k, Kameralage --- */
+const mcUnd=(m,x,y)=>{const X=(x-m.W/2)/(m.W/2),Y=(y-m.H/2)/(m.W/2),f=1+m.k*(X*X+Y*Y);return [X*f,Y*f]};
+const mcDis=(m,X,Y)=>{let x=X,y=Y;for(let i=0;i<8;i++){const f=1+m.k*(x*x+y*y);x=X/f;y=Y/f}return [x*m.W/2+m.W/2,y*m.W/2+m.H/2]};
+function mcModel(pts,k,W,H){
+  const m={k,W,H},img=pts.map(([u,v])=>mcUnd(m,u*W,v*H));
+  m.Hbi=solveH(MC_BOARD,img);m.Hib=solveH(img,MC_BOARD);return m;
+}
+// Aus der Homographie folgt, wo ein Punkt vor der Scheibe (Höhe z in mm) im Bild liegt
+function mcPose(m){
+  const h=m.Hbi,a=[h[0],h[3],h[6]],b=[h[1],h[4],h[7]],t=[h[2],h[5],h[8]];
+  const A1=a[0]*b[0]+a[1]*b[1],B1=-a[2]*b[2],A2=a[0]**2+a[1]**2-b[0]**2-b[1]**2,B2=b[2]**2-a[2]**2;
+  const q=(A1*B1+A2*B2)/(A1*A1+A2*A2||1e-12);let f=q>0?Math.sqrt(1/q):1.4;f=Math.max(.6,Math.min(4,f));
+  const r1=[a[0]/f,a[1]/f,a[2]],r2=[b[0]/f,b[1]/f,b[2]],l=(Math.hypot(...r1)+Math.hypot(...r2))/2;
+  const n=[r1[1]*r2[2]-r1[2]*r2[1],r1[2]*r2[0]-r1[0]*r2[2],r1[0]*r2[1]-r1[1]*r2[0]].map(v=>-v/l);
+  m.f=f;m.t=t;m.n=[n[0]*f,n[1]*f,n[2]];
+}
+const mcToBoard=(m,x,y)=>hApply(m.Hib,...mcUnd(m,x,y));
+function mcProj(m,x,y,z=0){
+  const h=m.Hbi,w=h[6]*x+h[7]*y+h[8]+m.n[2]*z;if(w<.05)return null;
+  return mcDis(m,(h[0]*x+h[1]*y+h[2]+m.n[0]*z)/w,(h[3]*x+h[4]*y+h[5]+m.n[1]*z)/w);
+}
+function mcRing(m,r,z=0){const o=[];for(let i=0;i<72;i++){const a=i*Math.PI/36,p=mcProj(m,Math.sin(a)*r,-Math.cos(a)*r,z);if(!p)return null;o.push(p)}return o}
+function mcApplyCalib(c){
+  c.m=c.idx=c.ref=c.empty=c.prev=c.dartMask=null;
+  const k=MC.calib[c.id];if(!k||!k.pts||k.pts.length!==4||!c.W)return;
+  const m=mcModel(k.pts,k.k||0,c.W,c.H);mcPose(m);if(!m.Hbi.every(isFinite)||!m.Hib.every(isFinite))return;
+  // Suchbereich: Scheibe plus der Raum davor, in dem ein steckender Dart zu sehen ist
+  const cv=document.createElement('canvas');cv.width=c.W;cv.height=c.H;const x=cv.getContext('2d');x.fillStyle='#fff';
+  for(let z=0;z<=150;z+=10){const p=mcRing(m,195,z);if(!p)continue;x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.fill()}
+  const d=x.getImageData(0,0,c.W,c.H).data,idx=[];for(let i=0;i<c.W*c.H;i++)if(d[i*4+3]>127)idx.push(i);
+  if(idx.length<2000)return;
+  c.m=m;c.idx=Int32Array.from(idx);c.row=new Float32Array(c.H);
+}
+
+/* --- Automatisches Anpassen: rot-grüne Ringe im Bild suchen --- */
+function mcChroma(c,d){
+  const n=c.W*c.H,a=new Float32Array(n),o=new Float32Array(n),W=c.W;
+  for(let i=0,j=0;i<n;i++,j+=4)a[i]=(d[j]-d[j+1])/(d[j]+d[j+1]+d[j+2]+40);
+  for(let y=1;y<c.H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;o[i]=(a[i]*4+(a[i-1]+a[i+1]+a[i-W]+a[i+W])*2+a[i-W-1]+a[i-W+1]+a[i+W-1]+a[i+W+1])/16}
+  return o;
+}
+const MC_SMP=[];
+for(let i=0;i<20;i++)for(const da of [-7,-3.5,0,3.5,7]){const t=(i*18+da)*Math.PI/180,sx=Math.sin(t),sy=-Math.cos(t),s=i%2?-1:1;
+  for(const r of [101.5,104.5,164.5,167.5])MC_SMP.push([sx*r,sy*r,s]);
+  for(const r of [93,113,155,176])MC_SMP.push([sx*r,sy*r,0])}
+function mcFit(ch,W,H,pts,k){
+  const m=mcModel(pts,k,W,H);let ins=0,out=0,ni=0,no=0;
+  for(const [bx,by,s] of MC_SMP){
+    const q=mcDis(m,...hApply(m.Hbi,bx,by)),x=q[0]-.5,y=q[1]-.5,xi=Math.floor(x),yi=Math.floor(y);
+    if(!(xi>0&&yi>0&&xi<W-2&&yi<H-2)){if(s)ni++;continue}
+    const fx=x-xi,fy=y-yi,i=yi*W+xi,v=(ch[i]*(1-fx)+ch[i+1]*fx)*(1-fy)+(ch[i+W]*(1-fx)+ch[i+W+1]*fx)*fy;
+    if(s){ins+=s*v;ni++}else{out+=Math.abs(v);no++}
+  }
+  return ins/Math.max(1,ni)-.6*out/Math.max(1,no);
+}
+function mcSnap(c,pts0,k0){
+  const ch=mcChroma(c,mcGrab(c)),{W,H}=c;let p=pts0.map(q=>q.slice()),k=k0||0,best=mcFit(ch,W,H,p,k);const start=best;
+  for(const st of [6,3,1.5,.8,.4,.2]){
+    for(let it=0;it<25;it++){let imp=false;
+      const tryIt=(q,kk)=>{const s=mcFit(ch,W,H,q,kk);if(s>best+1e-6){best=s;p=q;k=kk;imp=true}};
+      for(let i=0;i<4;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])tryIt(p.map((q,j)=>j===i?[q[0]+dx*st/W,q[1]+dy*st/H]:q),k);
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])tryIt(p.map(q=>[q[0]+dx*st/W,q[1]+dy*st/H]),k);
+      for(const s of [1,-1]){const kk=k+s*st*.012;if(kk>-.15&&kk<.6)tryIt(p,kk)}
+      if(!imp)break;
+    }
+  }
+  const moved=Math.max(...p.map((q,i)=>Math.hypot((q[0]-pts0[i][0])*W,(q[1]-pts0[i][1])*H)));
+  return moved>45?{pts:pts0,k:k0||0,q:start,ok:false}:{pts:p,k,q:best,ok:best>.07};
+}
+
+/* --- Kameras öffnen --- */
+function mcErrText(e){
+  const n=e&&e.name,t=String(e&&e.message||'');
+  if(n==='NotAllowedError'&&/system/i.test(t))return 'Windows sperrt die Kameras. Einstellungen → Datenschutz und Sicherheit → Kamera: „Kamerazugriff“ und „Apps den Zugriff auf Ihre Kamera erlauben“ einschalten.';
+  if(n==='NotAllowedError')return 'Der Kamerazugriff wurde abgelehnt. Bitte in der Adressleiste beim Kamerasymbol erlauben.';
+  if(n==='NotReadableError'||n==='AbortError')return 'Kamera startet nicht. Andere Kamera-Programme schließen (z. B. Autodarts Desktop) oder den USB-Stecker der Kamera kurz ab- und wieder anstecken.';
+  return 'Keine Kamera gefunden.';
+}
+async function mcOpenOne(d){
+  let err=null;
+  for(const [w,h,f] of [[1280,720,15],[640,480,15]]){
+    let s=null;
+    try{
+      s=await navigator.mediaDevices.getUserMedia({audio:false,video:{deviceId:{exact:d.deviceId},width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}}});
+      const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;v.play().catch(()=>{});
+      // Drei Kameras an einem Hub: Reicht die USB-Bandbreite nicht, kommt kein Bild an. Dann kleiner versuchen.
+      await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('kein Bild')),5000);const chk=()=>{if(v.readyState>=2&&v.videoWidth){clearTimeout(t);ok()}else setTimeout(chk,60)};chk()});
+      const c={id:d.deviceId,label:d.label,stream:s,video:v,live:true,T:30,W:MW,H:Math.round(MW*v.videoHeight/v.videoWidth)};
+      c.cv=document.createElement('canvas');c.cv.width=c.W;c.cv.height=c.H;c.ctx=c.cv.getContext('2d',{willReadFrequently:true});
+      s.getVideoTracks()[0].addEventListener('ended',()=>{c.live=false;mcStatus('Eine Kamera wurde getrennt')});
+      return c;
+    }catch(e){err=e;if(s)s.getTracks().forEach(t=>t.stop());if(e.name==='NotAllowedError')break}
+  }
+  throw err;
+}
+function mcStart(){
+  if(MC.on)return Promise.resolve(true);
+  if(MC.starting)return MC.starting;
+  const run=MC.run=(MC.run||0)+1;MC.err='';mcStatus('Kameras starten …');
+  let ready;const first=new Promise(r=>ready=r);MC.starting=first;
+  (async()=>{
+    const cams=[];let err=null;
+    // Jede Kamera erscheint, sobald sie läuft; eine hängende hält die anderen nicht auf
+    const add=c=>{cams.push(c);MC.cams=cams.slice();mcApplyCalib(c);MC.on=true;mcResync();mcSyncEl();if(MC.set)mcSetupText();
+      clearInterval(MC.timer);MC.timer=setInterval(mcTick,100);if(cams.length>1)ready(true)};
+    try{
+      if(!camSupported())throw {name:'x'};
+      const list=async()=>(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&!/virtual/i.test(d.label));
+      let dv=await list();
+      if(!dv.length||dv.some(d=>!d.label||!d.deviceId)){const s=await navigator.mediaDevices.getUserMedia({video:true});s.getTracks().forEach(t=>t.stop());dv=await list()}
+      // Baugleiche Kameras gehören zusammen, eine eingebaute Webcam bleibt so außen vor
+      const base=d=>d.label.replace(/^\W*\d+\W*/,''),n={};dv.forEach(d=>n[base(d)]=(n[base(d)]||0)+1);
+      dv.sort((a,b)=>!!MC.calib[b.deviceId]-!!MC.calib[a.deviceId]||n[base(b)]-n[base(a)]||(a.deviceId<b.deviceId?-1:1));
+      dv=dv.slice(0,3).sort((a,b)=>a.deviceId<b.deviceId?-1:1);
+      for(const d of dv){if(MC.run!==run)break;try{const c=await mcOpenOne(d);if(MC.run!==run){mcClose(c);break}add(c)}catch(e){err=e}}
+    }catch(e){err=e}
+    if(MC.run!==run){ready(false);return}
+    MC.starting=null;
+    MC.err=!cams.length?mcErrText(err):cams.length<3?`Nur ${cams.length} von 3 Kameras aktiv. ${err?mcErrText(err):''}`:'';
+    if(!cams.length){mcStatus(MC.err);mcSyncEl()}else if(MC.set)mcSetupText();
+    ready(cams.length>0);
+  })();
+  return first;
+}
+function mcClose(c){try{c.stream.getTracks().forEach(t=>t.stop())}catch(e){}c.video.srcObject=null}
+function mcStop(){MC.run=(MC.run||0)+1;clearInterval(MC.timer);MC.timer=null;MC.cams.forEach(mcClose);MC.cams=[];MC.on=false;MC.starting=null;MC.count=0;MC.hold=false;MC.set=null;if(MC.setEl)MC.setEl.remove()}
+let mcDevT=null;
+if(camSupported()&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{
+  if(S.input!=='cam'||!camMulti()||S.view!=='game')return;
+  clearTimeout(mcDevT);mcDevT=setTimeout(()=>{if(MC.starting||(MC.cams.length===3&&MC.cams.every(c=>c.live)))return;const re=MC.set;mcStop();mcStart().then(ok=>{if(ok&&re)mcOpenSetup()})},1200)});
+function mcStatus(t){MC.status=t;const p=MC.el&&MC.el.querySelector('.mcstat');if(p&&p.textContent!==t)p.textContent=t}
+function mcResync(){MC.count=0;MC.hold=false;MC.cand=null;MC.oneSince=MC.bigSince=0;MC.cams.forEach(c=>{c.ref=c.empty=c.prev=c.dartMask=c.obs=null})}
+
+/* --- Bildvergleich --- */
+function mcGrab(c){c.ctx.drawImage(c.video,0,0,c.W,c.H);return c.ctx.getImageData(0,0,c.W,c.H).data}
+// Belichtungsautomatik und flimmerndes Licht verschieben Zeilen als Ganzes: diesen Anteil je Zeile herausrechnen
+function mcRows(c,a,b){
+  const {idx,W,row}=c,h=new Uint32Array(511);let n=0;
+  for(let q=0;q<idx.length;q+=5){const j=idx[q]*4;h[a[j+1]-b[j+1]+255]++;n++}
+  let s=0,med=0;for(let i=0;i<511;i++){s+=h[i];if(s>=n/2){med=i-255;break}}
+  const sum=new Float32Array(c.H),cnt=new Uint16Array(c.H);
+  for(let q=0;q<idx.length;q+=2){const i=idx[q],j=i*4,d=a[j+1]-b[j+1]-med;if(d<16&&d>-16){const y=(i/W)|0;sum[y]+=d;cnt[y]++}}
+  for(let y=0;y<c.H;y++)row[y]=med+(cnt[y]>12?sum[y]/cnt[y]:0);
+}
+function mcDiff(c,a,b,T,out){
+  mcRows(c,a,b);const {idx,W,row}=c;let n=0;
+  for(let q=0;q<idx.length;q++){const i=idx[q],j=i*4,o=row[(i/W)|0];
+    const d=Math.max(Math.abs(a[j]-b[j]-o),Math.abs(a[j+1]-b[j+1]-o),Math.abs(a[j+2]-b[j+2]-o));
+    if(d>T){n++;if(out)out[i]=Math.min(120,d)}}
+  return n;
+}
+
+/* --- Achse des Darts in einem Kamerabild --- */
+function mcAxis(c,bits){
+  const {W,H,m}=c,seen=new Uint8Array(W*H),px=[];
+  // Einzelne Rauschpunkte verwerfen
+  for(let q=0;q<c.idx.length;q++){const s=c.idx[q];if(!bits[s]||seen[s])continue;
+    const st=[s],comp=[];seen[s]=1;
+    while(st.length){const k=st.pop();comp.push(k);const x=k%W,y=(k/W)|0;
+      for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nk=ny*W+nx;if(bits[nk]&&!seen[nk]){seen[nk]=1;st.push(nk)}}}
+    if(comp.length>=14)for(const k of comp)px.push(k)}
+  if(px.length<30)return null;
+  const step=Math.max(1,Math.floor(px.length/1400)),sm=[];for(let i=0;i<px.length;i+=step)sm.push([px[i]%W,(px[i]/W)|0,bits[px[i]]]);
+  // Richtung "aus der Scheibe heraus" im Bild; ein steckender Dart zeigt ungefähr dorthin, Schatten nicht
+  const outDir=(x,y)=>{const [bx,by]=mcToBoard(m,x,y),r=Math.hypot(bx,by),f=isFinite(r)&&r>190?190/r:1,a=mcProj(m,bx*f,by*f,0),b=mcProj(m,bx*f,by*f,60);if(!a||!b)return null;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return l<10?null:[(b[0]-a[0])/l,(b[1]-a[1])/l]};
+  let mx=0,my=0;for(const s of sm){mx+=s[0];my+=s[1]}mx/=sm.length;my/=sm.length;
+  const od=outDir(mx,my);
+  let best=null;const bins=new Float32Array(1600);
+  for(let it=0;it<260;it++){
+    const a=sm[(Math.random()*sm.length)|0],b=sm[(Math.random()*sm.length)|0],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<12)continue;
+    let dx=(b[0]-a[0])/L,dy=(b[1]-a[1])/L;
+    if(od){const dt=dx*od[0]+dy*od[1];if(Math.abs(dt)<.72)continue;if(dt<0){dx=-dx;dy=-dy}}
+    bins.fill(0);let sc=0;
+    for(const [x,y,w] of sm){const e=(x-a[0])*dy-(y-a[1])*dx;if(e>2.2||e<-2.2)continue;const t=((x-a[0])*dx+(y-a[1])*dy+800)>>1;const u=Math.min(w,120-bins[t]);if(u>0){bins[t]+=u;sc+=u}}
+    if(!best||sc>best.sc)best={sc,x:a[0],y:a[1],dx,dy};
+  }
+  if(!best)return null;
+  // Entlang der Achse in Scheiben schneiden; nur die schmalen Teile (Barrel, Schaft) bestimmen die Gerade, nicht die Flights
+  let {x:ox,y:oy,dx,dy}=best,run=null;
+  for(let pass=0;pass<5;pass++){
+    const sl=new Map(),lim=[13,7,5,4,3.5][pass];
+    for(const k of px){const x=k%W-ox,y=((k/W)|0)-oy,e=x*-dy+y*dx;if(Math.abs(e)>lim)continue;const t=Math.floor((x*dx+y*dy)/2);let s=sl.get(t);if(!s)sl.set(t,s={t,w:0,e:0,n:0,near:0});const w=bits[k]*bits[k];s.w+=w;s.e+=w*e;s.n++;if(Math.abs(e)<3)s.near++}
+    const arr=[...sl.values()].filter(s=>s.near>0).sort((a,b)=>a.t-b.t);if(arr.length<5)return null;
+    let cur=[arr[0]],runs=[cur];for(let i=1;i<arr.length;i++){if(arr[i].t-arr[i-1].t>7){cur=[];runs.push(cur)}cur.push(arr[i])}
+    run=runs.sort((a,b)=>b.length-a.length)[0];if(run.length<5)return null;
+    const ws=run.map(s=>s.n).sort((a,b)=>a-b),thin=Math.max(7,ws[Math.floor(ws.length*.3)]*1.5);
+    let use=run.filter(s=>s.n<=thin);if(use.length<5)use=run;
+    const med=use.map(s=>s.e/s.w).sort((a,b)=>a-b)[use.length>>1];
+    const u2=use.filter(s=>Math.abs(s.e/s.w-med)<(pass?2.5:6));if(u2.length>=5)use=u2;
+    let n=0,st=0,se=0,stt=0,ste=0;for(const s of use){const t=s.t*2+1,e=s.e/s.w;n++;st+=t;se+=e;stt+=t*t;ste+=t*e}
+    const den=n*stt-st*st,b=den?(n*ste-st*se)/den:0,a=(se-b*st)/n;
+    ox+=-dy*a;oy+=dx*a;const l=Math.hypot(1,b),nx=(dx-dy*b)/l,ny=(dy+dx*b)/l;dx=nx;dy=ny;
+    run.t0=run[0].t*2;run.t1=run[run.length-1].t*2+2;
+  }
+  const len=run.t1-run.t0;if(len<14)return null;
+  const tip=[ox+dx*run.t0+.5,oy+dy*run.t0+.5],far=[tip[0]+dx*len*.6,tip[1]+dy*len*.6];
+  const A=mcUnd(m,...tip),B=mcUnd(m,...far),l=[A[1]-B[1],B[0]-A[0],A[0]*B[1]-A[1]*B[0]],h=m.Hbi;
+  const lb=[h[0]*l[0]+h[3]*l[1]+h[6]*l[2],h[1]*l[0]+h[4]*l[1]+h[7]*l[2],h[2]*l[0]+h[5]*l[1]+h[8]*l[2]],nn=Math.hypot(lb[0],lb[1]);
+  const tb=mcToBoard(m,...tip),sh=mcToBoard(m,tip[0]-dy,tip[1]+dx);
+  const N=[lb[0]/nn,lb[1]/nn],d=-lb[2]/nn,sig=Math.max(.3,Math.abs(N[0]*sh[0]+N[1]*sh[1]-d));
+  return {n:N,d,sig,tip:tb,itip:tip,ifar:[tip[0]+dx*len,tip[1]+dy*len],len,px};
+}
+// Schnittpunkt aller Geraden (gewichtete kleinste Quadrate). Passt eine Kamera nicht dazu, wird sie verworfen.
+function mcFuse(obs){
+  const solve=(o,f)=>{let a=0,b=0,c=0,p=0,q=0;for(const l of o){const w=1/(l.sig*l.sig+.25)/(f?f(l):1);a+=w*l.n[0]*l.n[0];b+=w*l.n[0]*l.n[1];c+=w*l.n[1]*l.n[1];p+=w*l.n[0]*l.d;q+=w*l.n[1]*l.d;
+      const v=1/3600;a+=v;c+=v;p+=v*l.tip[0];q+=v*l.tip[1]}
+    const D=a*c-b*b,x=(c*p-b*q)/D,y=(a*q-b*p)/D;
+    return {x,y,o,res:Math.max(...o.map(l=>Math.abs(l.n[0]*x+l.n[1]*y-l.d))),tipd:Math.min(...o.map(l=>Math.hypot(l.tip[0]-x,l.tip[1]-y)))}};
+  let r=solve(obs);
+  if(obs.length>2){
+    // Start mit dem Paar, dessen sichtbare Spitzen am besten zum Schnittpunkt passen; die dritte Achse muss dazu passen
+    const far=(l,q)=>Math.hypot(l.tip[0]-q.x,l.tip[1]-q.y);
+    const ps=obs.map((_,i)=>{const o=obs.filter((_,j)=>j!==i),q=solve(o);q.third=obs[i];q.cost=o.reduce((a,l)=>a+Math.min(150,far(l,q))+(l.len<40?40:0),0);return q}).sort((a,b)=>a.cost-b.cost);
+    const p=ps[0],l=p.third,off=Math.abs(l.n[0]*p.x+l.n[1]*p.y-l.d);
+    if(off>9||(l.len<40&&off>4))r=p;
+    else{r=p;for(let i=0;i<5;i++){const q=r;r=solve(obs,l=>(1+(far(l,q)/30)**2)*(1+((l.n[0]*q.x+l.n[1]*q.y-l.d)/2.5)**2))}}
+  }
+  // Drei einige Achsen genügen; bei nur zwei muss auch eine sichtbare Spitze in der Nähe liegen
+  r.ok=isFinite(r.x)&&(r.o.length>2?r.res<9:r.res<6&&r.tipd<25);return r;
+}
+
+/* --- Ablauf --- */
+function mcTick(){
+  if(!MC.on)return;
+  if(!MC.set&&!(MC.el&&document.body.contains(MC.el))){if(!MC.home)mcStop();return}
+  if(MC.set){mcDrawSetup();return}
+  mcDrawThumbs();
+  const us=mcUsable();
+  if(us.length<2){mcStatus(MC.err||(MC.cams.length<2?'Mindestens zwei Kameras nötig':'Bitte die Kameras einrichten'));return}
+  const now=performance.now();let mot=0;
+  for(const c of us){c.g=mcGrab(c);if(!c.prev)mot=100;else{c.noise=mcDiff(c,c.g,c.prev,c.T);mot=Math.max(mot,c.noise/c.idx.length*100)}c.old=c.prev;c.prev=c.g}
+  if(mot>.35){MC.lastMotion=now;MC.cand=null;if(mot<100&&now-(MC.quietT||0)>250)mcStatus('Bewegung …');
+    // Dauerhaft unruhiges Bild ist Rauschen, keine Bewegung: Schwelle anheben
+    if(now-(MC.quietT||now)>6000)for(const c of us)if(c.noise>c.idx.length*.0035)c.T=Math.min(60,c.T+1);
+    if(!MC.quietT)MC.quietT=now;return}
+  MC.quietT=now;
+  if(now-MC.lastMotion<300)return;
+  for(const c of us){if(c.noise>c.idx.length*.0008)c.T=Math.min(60,c.T+2);else if(c.noise<c.idx.length*.0001&&c.T>26)c.T-=.5}
+  if(us.some(c=>!c.empty)){for(const c of us)c.empty=c.ref=c.g;MC.count=0;MC.emptyT=now;mcCheckMoved(us);mcReadyText();return}
+  let small=0,big=0;
+  for(const c of us){c.bits=new Uint8Array(c.W*c.H);c.n=mcDiff(c,c.g,c.ref,c.T,c.bits);if(c.n<30)small++;if(c.n>c.idx.length*.14)big++}
+  // Alle Darts gezogen? Dort, wo Darts steckten, sieht es wieder aus wie auf der leeren Scheibe.
+  const same=(c,list)=>{const b=new Uint8Array(c.W*c.H);mcDiff(c,c.g,c.empty,c.T,b);let k=0;for(const i of list)if(!b[i])k++;return k/(list.size||list.length||1)};
+  if(MC.count>0){const cs=us.filter(c=>c.dartMask&&c.dartMask.size>20);
+    if(cs.length>=2&&cs.filter(c=>same(c,c.dartMask)>.8).length>=cs.length-(cs.length>2?1:0)){mcRemoved(us);return}}
+  if(small===us.length){MC.cand=null;MC.oneSince=MC.bigSince=0;
+    if(MC.count===0&&now-MC.emptyT>3000){for(const c of us)c.empty=c.ref=c.g;MC.emptyT=now}
+    mcReadyText();return}
+  if(big>=2){MC.cand=null;if(!MC.bigSince)MC.bigSince=now;mcStatus('Bild hat sich stark verändert');
+    if(now-MC.bigSince>2500){for(const c of us){c.ref=c.g;if(!MC.count)c.empty=c.g}MC.bigSince=0}return}
+  MC.bigSince=0;
+  const obs=[];for(const c of us){c.obs=c.n>=30?mcAxis(c,c.bits):null;if(c.obs){c.obs.c=c;obs.push(c.obs)}}
+  // Nur eine Kamera sieht etwas: kurz warten, dann als Störung übernehmen
+  if(obs.length<2){MC.cand=null;if(!MC.oneSince)MC.oneSince=now;if(now-MC.oneSince>1200){for(const c of us)c.ref=c.g;MC.oneSince=0}return}
+  MC.oneSince=0;
+  // Ein einzelner Dart wurde gezogen (oder ist herausgefallen)
+  if(MC.count>0){const back=obs.filter(o=>same(o.c,o.px)>.75);
+    if(back.length>=2&&back.length>=obs.length-1){for(const o of obs)if(o.c.dartMask)o.px.forEach(k=>o.c.dartMask.delete(k));for(const c of us)c.ref=c.g;MC.count--;if(!MC.count)mcRemoved(us);return}}
+  const f=mcFuse(obs);
+  if(!MC.cand||Math.hypot(MC.cand.x-f.x,MC.cand.y-f.y)>4){
+    // Schwankt das Ergebnis dauerhaft, nicht ewig warten
+    MC.cand={x:f.x,y:f.y,t:now,first:MC.cand?MC.cand.first:now};if(now-MC.cand.first<2000)return;f.ok=false}
+  else if(now-MC.cand.t<180)return;
+  MC.cand=null;
+  for(const c of us){c.ref=c.g;c.mark=null}
+  for(const o of obs){const c=o.c;c.dartMask=c.dartMask||new Set();o.px.forEach(k=>c.dartMask.add(k));c.mark={a:o.itip,b:o.ifar,t:now,used:f.o.includes(o)}}
+  MC.count++;MC.lastHit=f;mcDart(f);
+}
+const MC_MISS='Dart nicht sicher erkannt. Bitte das Feld antippen';
+function mcReadyText(){
+  if(MC.count>0&&(MC.hold||camPulling())){mcStatus('Darts ziehen');return}
+  if(MC.unsure){mcStatus(MC_MISS);return}
+  mcStatus(MC.moved||(MC.err&&MC.cams.length<3?'Bereit · '+MC.err:'Bereit, wirf!'));
+}
+function mcDart(f){
+  const g=S.game;
+  if(!g||g.done||g.pause||S.sheet||isBot(g,g.cur)||camPulling()||MC.hold){mcStatus('Darts ziehen');return}
+  if(!f.ok){MC.unsure=true;mcStatus(MC_MISS);buzz([30,60,30]);return}
+  MC.unsure=false;throwDart({...hitAt(f.x,f.y),x:+f.x.toFixed(1),y:+f.y.toFixed(1),cam:1});mcReadyText();
+}
+function mcRemoved(us){
+  for(const c of us){c.ref=c.empty=c.g;c.dartMask=null;c.mark=null}
+  const waited=camPulling()||MC.hold;MC.count=0;MC.hold=false;MC.cand=null;MC.unsure=false;MC.emptyT=performance.now();mcStatus('Bereit, wirf!');
+  const g=S.game;if(!g||g.done||g.pause||S.sheet)return;
+  if(waited){if(camPulling()){S.disp=null;render()}return}
+  // Darts vor dem dritten Treffer gezogen: Rest der Aufnahme ging daneben
+  if(g.turn.length&&!isBot(g,g.cur))endTurnEarly();
+}
+// Sitzen die eingemessenen Ringe noch auf der Scheibe? Sonst wurde eine Kamera verschoben.
+function mcCheckMoved(us){
+  const bad=us.filter(c=>{const k=MC.calib[c.id];return k.q>.07&&mcFit(mcChroma(c,c.g),c.W,c.H,k.pts,k.k||0)<k.q*.5}).map(c=>MC.cams.indexOf(c)+1);
+  MC.moved=bad.length?`Kamera ${bad.join(' und ')} verrutscht? Bitte neu einrichten`:'';
+}
+
+/* --- Anzeige im Spiel --- */
+function mcEnsureEl(){
+  if(MC.el)return MC.el;
+  const el=document.createElement('div');el.className='mcwrap';
+  el.innerHTML='<div class="mcboard"></div><div class="mcstat" role="status"></div><div class="mcbar"></div><div class="mcbtns"><button data-act="mcsetup">Kameras einrichten</button><button data-act="mcempty">Scheibe ist leer</button></div>';
+  return MC.el=el;
+}
+function mcSyncEl(){
+  if(!MC.el)return;const bar=MC.el.querySelector('.mcbar');bar.innerHTML='';
+  MC.cams.forEach((c,i)=>{const cv=document.createElement('canvas');cv.width=320;cv.height=Math.round(320*c.H/c.W);cv.dataset.act='mcsetup';cv.dataset.i=i;cv.title=`Kamera ${i+1} einrichten`;c.thumb=cv;bar.appendChild(cv)});
+  bar.hidden=!MC.cams.length;
+}
+function mcDrawThumbs(){
+  MC.cams.forEach((c,i)=>{if(!c.thumb)return;const x=c.thumb.getContext('2d'),s=320/c.W;x.setTransform(1,0,0,1,0,0);x.drawImage(c.video,0,0,c.thumb.width,c.thumb.height);
+    if(c.m){x.setTransform(s,0,0,s,0,0);x.lineWidth=2.5;x.strokeStyle='rgba(57,217,138,.8)';const p=mcRing(c.m,170);if(p){x.beginPath();p.forEach(([a,b],j)=>j?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.stroke()}
+      if(c.mark){x.strokeStyle=c.mark.used?'#ffd54a':'#ff3b5c';x.lineWidth=4;x.beginPath();x.moveTo(...c.mark.a);x.lineTo(...c.mark.b);x.stroke()}x.setTransform(1,0,0,1,0,0)}
+    x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,c.m?30:190,30);x.fillStyle=c.live?'#fff':'#ff3b5c';x.font='700 19px sans-serif';x.textAlign='left';x.textBaseline='middle';x.fillText(c.m?String(i+1):`${i+1} · einrichten`,9,16)});
+}
+async function mountMulti(area){
+  const el=mcEnsureEl();area.appendChild(el);mountBoard(el.querySelector('.mcboard'));mcStatus(MC.status);
+  if(MC.on||MC.starting||MC.err)return;
+  if(await mcStart()&&S.input==='cam'&&MC.cams.length>1&&mcUsable().length<2)mcOpenSetup();
+}
+
+/* --- Einrichten --- */
+const mcPts=()=>{const c=MC.cams[MC.sel];return MC.set.pts[c.id]||(MC.set.pts[c.id]=((MC.calib[c.id]||{}).pts||[]).map(p=>p.slice()))};
+function mcOpenSetup(i){
+  if(!MC.on||!MC.cams.length)return;
+  if(!MC.setEl){
+    const el=MC.setEl=document.createElement('div');el.className='mcset';
+    el.innerHTML='<div class="mchead"><div class="seg mctabs"></div><button class="mcdone" data-act="mcdone">Fertig</button></div><canvas class="mcstage"></canvas><p class="mcstep"></p><div class="row"><button class="btn2" data-act="mcback">Letzten Punkt zurück</button><button class="btn2" data-act="mcclear">Neu setzen</button><button class="btn2" data-act="mcsnap">Automatisch anpassen</button></div>';
+    const cv=el.querySelector('canvas'),pos=e=>{const r=mcStageRect(),b=cv.getBoundingClientRect();return [(e.clientX-b.left-r.x)/r.w,(e.clientY-b.top-r.y)/r.h]};
+    cv.addEventListener('pointerdown',e=>{const p=pos(e),pts=mcPts(),r=mcStageRect();if(p[0]<0||p[1]<0||p[0]>1||p[1]>1)return;
+      const h=pts.findIndex(q=>Math.hypot((q[0]-p[0])*r.w,(q[1]-p[1])*r.h)<20);if(h>=0)MC.drag=h;else if(pts.length<4){pts.push(p);MC.drag=pts.length-1;MC.fresh=pts.length===4}else return;
+      try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();mcDrawSetup()});
+    cv.addEventListener('pointermove',e=>{if(MC.drag<0)return;mcPts()[MC.drag]=pos(e);mcDrawSetup()});
+    const up=()=>{if(MC.drag<0)return;MC.drag=-1;const auto=MC.fresh;MC.fresh=false;mcSavePts(auto)};
+    cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  }
+  MC.set={pts:{}};MC.drag=-1;
+  const open=MC.cams.findIndex(c=>!c.m);MC.sel=i!==undefined?Math.min(i,MC.cams.length-1):Math.max(0,open);
+  document.body.appendChild(MC.setEl);mcSetupText();
+}
+function mcSavePts(auto){
+  const c=MC.cams[MC.sel],pts=mcPts();
+  if(pts.length===4){
+    const old=MC.calib[c.id]||{};let r;
+    if(auto)r=mcSnap(c,pts,old.k||0);
+    else{const q=mcFit(mcChroma(c,mcGrab(c)),c.W,c.H,pts,old.k||0);r={pts,k:old.k||0,q,ok:q>.07}}
+    MC.set.pts[c.id]=r.pts.map(p=>p.slice());MC.calib[c.id]={pts:r.pts,k:r.k,q:r.q};store.set('mcalib',MC.calib);mcApplyCalib(c);
+  }
+  mcSetupText();mcDrawSetup();
+}
+function mcSetupText(){
+  const c=MC.cams[MC.sel],pts=mcPts(),n=pts.length,k=MC.calib[c.id],names=['20 und 1','6 und 10','3 und 19','11 und 14'];
+  MC.setEl.querySelector('.mctabs').innerHTML=MC.cams.map((q,i)=>`<button data-act="mctab" data-i="${i}" aria-pressed="${i===MC.sel}">Kamera ${i+1}${q.m?' ✓':''}</button>`).join('');
+  MC.setEl.querySelector('.mcstep').innerHTML=n<4?`Punkt ${n+1} von 4: Tippe auf den <b>äußeren Rand des Doppelrings</b>, genau auf den Draht zwischen <b>${names[n]}</b>. Die Scheibe muss leer sein.`:
+    k&&k.q>.07?'Die grünen Ringe sollten genau auf den Drähten liegen. Wenn nicht: Punkte verschieben oder „Automatisch anpassen“.':'<b>Die Ringe wurden nicht sicher gefunden.</b> Bitte prüfen, ob die vier Punkte beim richtigen Draht sitzen, und mehr Licht machen.';
+  if(MC.err||MC.starting)MC.setEl.querySelector('.mcstep').innerHTML+=`<br><small>${esc(MC.err||'Weitere Kamera wird gestartet …')}</small>`;
+  const all=MC.cams.filter(q=>q.m).length;MC.setEl.querySelector('.mcdone').textContent=all===MC.cams.length?'Fertig':`Fertig (${all}/${MC.cams.length})`;
+}
+function mcStageRect(){const cv=MC.setEl.querySelector('canvas'),c=MC.cams[MC.sel],b=cv.getBoundingClientRect(),s=Math.min(b.width/c.W,b.height/c.H);return {w:c.W*s,h:c.H*s,x:(b.width-c.W*s)/2,y:(b.height-c.H*s)/2,bw:b.width,bh:b.height}}
+function mcDrawSetup(){
+  const c=MC.cams[MC.sel];if(!MC.set||!c)return;
+  const cv=MC.setEl.querySelector('canvas'),r=mcStageRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.round(r.bw*dpr),h=Math.round(r.bh*dpr);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#000';x.fillRect(0,0,r.bw,r.bh);x.drawImage(c.video,r.x,r.y,r.w,r.h);
+  const pts=mcPts(),sc=r.w/c.W,P2=([a,b])=>[r.x+a*sc,r.y+b*sc];
+  if(pts.length===4){
+    const m=mcModel(pts,(MC.calib[c.id]||{}).k||0,c.W,c.H);mcPose(m);x.strokeStyle='#39d98a';x.lineWidth=1.3;
+    for(const rad of [170,162,107,99,15.9]){const p=mcRing(m,rad);if(!p)continue;x.beginPath();p.forEach((q,i)=>{const [a,b]=P2(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.stroke()}
+    for(let i=0;i<20;i++){const a=(i*18+9)*Math.PI/180,p=mcProj(m,Math.sin(a)*16,-Math.cos(a)*16),q=mcProj(m,Math.sin(a)*170,-Math.cos(a)*170);if(!p||!q)continue;x.globalAlpha=.5;x.beginPath();x.moveTo(...P2(p));x.lineTo(...P2(q));x.stroke();x.globalAlpha=1}
+    const t=mcProj(m,0,-192);if(t){x.fillStyle='#39d98a';x.font='700 20px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('20',...P2(t))}
+  }
+  pts.forEach(([u,v],i)=>{const X=r.x+u*r.w,Y=r.y+v*r.h;x.strokeStyle='#7fe0ff';x.lineWidth=2;x.beginPath();x.arc(X,Y,9,0,7);x.stroke();x.beginPath();x.arc(X,Y,1.5,0,7);x.stroke();x.font='700 12px sans-serif';x.textAlign='center';x.fillStyle='#000';x.fillRect(X-22,Y-30,44,17);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(MC_LBL[i],X,Y-21)});
+  // Lupe neben dem Punkt, der gerade gesetzt wird
+  if(MC.drag>=0&&pts[MC.drag]){const [u,v]=pts[MC.drag],X=r.x+u*r.w,Y=r.y+v*r.h,R=75,cx=X<r.bw/2?X+R+30:X-R-30,cy=Math.max(R+4,Math.min(r.bh-R-4,Y)),vw=c.video.videoWidth,vh=c.video.videoHeight,zw=R*2/5/r.w*vw,zh=R*2/5/r.h*vh;
+    x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.fillStyle='#000';x.fillRect(cx-R,cy-R,2*R,2*R);x.drawImage(c.video,u*vw-zw/2,v*vh-zh/2,zw,zh,cx-R,cy-R,2*R,2*R);x.strokeStyle='#ff3b5c';x.lineWidth=1.5;x.beginPath();x.moveTo(cx-20,cy);x.lineTo(cx-5,cy);x.moveTo(cx+5,cy);x.lineTo(cx+20,cy);x.moveTo(cx,cy-20);x.lineTo(cx,cy-5);x.moveTo(cx,cy+5);x.lineTo(cx,cy+20);x.stroke();x.restore();x.strokeStyle='#7fe0ff';x.lineWidth=2;x.beginPath();x.arc(cx,cy,R,0,7);x.stroke()}
+}
+function mcCloseSetup(){MC.set=null;MC.drag=-1;if(MC.setEl)MC.setEl.remove();MC.moved='';if(MC.home){MC.home=false;mcStop();render();return}mcResync();mcStatus('Leere Scheibe wird gemerkt …')}
+const camStopAll=()=>{if(MC.home)return;if(CAM.stream)camStop();if(MC.on||MC.starting)mcStop();MC.err=''};
+
 /* ================= Helpers ================= */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const f1=v=>isFinite(v)?(Math.round(v*10)/10).toFixed(1):'–';
@@ -1236,7 +1725,7 @@ function seg(k,opts){return `<div class="seg">${opts.map(([v,t])=>`<button data-
 const row=(label,html)=>`<div class="optrow"><span>${label}</span>${html}</div>`;
 function homeView(){
   const s=S.setup;
-  let h=`<div class="home"><div class="brand"><h1>${I.logo}Oche</h1><div class="tabs"><button data-act="tab" data-v="play" aria-pressed="${S.tab==='play'}">Spielen</button><button data-act="tab" data-v="stats" aria-pressed="${S.tab==='stats'}">Statistik</button></div></div>`;
+  let h=`<div class="home"><div class="brand"><h1>${I.logo}Darts Wars</h1><div class="tabs"><button data-act="tab" data-v="play" aria-pressed="${S.tab==='play'}">Spielen</button><button data-act="tab" data-v="stats" aria-pressed="${S.tab==='stats'}">Statistik</button></div></div>`;
   if(S.tab==='stats') return h+statsView()+'</div>';
   if(S.game&&!S.game.done){const g=S.game;h+=`<button class="resume" data-act="resume"><div><b>Laufendes Spiel</b><span>${esc(MODES[g.mode].info(g))} · ${g.players.map(esc).join(', ')}</span></div><i>Weiter</i></button>`}
   const tiles=grp=>`<div class="modes">${Object.entries(META).filter(([,m])=>m.grp===grp).map(([k,m])=>`<button class="mode" data-act="opt" data-k="mode" data-v="${k}" aria-pressed="${s.mode===k}"><b>${m.t}</b><span>${m.d}</span></button>`).join('')}</div>`;
@@ -1271,7 +1760,7 @@ function homeView(){
     const recent=store.get('names',[]).filter(n=>!s.players.includes(n)).slice(0,6);
     if(recent.length) h+=`<div class="chips">${recent.map(n=>`<button class="chip" data-act="addname" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>`;
   }
-  h+=`</section>${S.err?`<p class="err">${esc(S.err)}</p>`:''}<button class="cta" data-act="start">Spiel starten</button><section class="opts"><p class="lbl" style="margin:0">App</p>${prefToggles()}</section></div>`;
+  h+=`</section>${S.err?`<p class="err">${esc(S.err)}</p>`:''}<button class="cta" data-act="start">Spiel starten</button>${camMulti()&&camSupported()?`<button class="btn2" data-act="camhome">Kameras einrichten${Object.keys(MC.calib).length>1?' ✓':''}</button>`:''}${INST?'<button class="btn2" data-act="install">Als App installieren</button>':''}<section class="opts"><p class="lbl" style="margin:0">App</p>${prefToggles()}</section></div>`;
   return h;
 }
 
@@ -1429,20 +1918,23 @@ let boardEl=null,boardSkin='';
 function mountInput(){
   const area=document.getElementById('inputArea'); if(!area) return;
   const bot=isBot(S.game,S.game.cur)&&!dispOn();
-  if(S.input==='cam'){mountCam(area);return}
-  if(S.input==='board'){
-    if(!boardEl||boardSkin!==P.skin){boardEl=buildBoard();boardSkin=P.skin}
-    area.appendChild(boardEl);
-    boardEl.querySelector('.botnote').hidden=!bot;
-    if(bot) boardEl.querySelector('.botnote').textContent=`${S.game.players[S.game.cur]} wirft …`;
-    drawMarks();
-  } else {
+  if(S.input==='cam'){camMulti()?mountMulti(area):mountCam(area);return}
+  if(S.input==='board') mountBoard(area);
+  else {
     const m=S.mod;
     let k=`<div class="keypad ${bot?'lock':''}"><div class="kmods"><button class="s" data-act="mod" data-v="1" aria-pressed="${m===1}">Single</button><button class="d" data-act="mod" data-v="2" aria-pressed="${m===2}">Double</button><button class="t" data-act="mod" data-v="3" aria-pressed="${m===3}">Triple</button></div><div class="kgrid">`;
     for(let n=1;n<=20;n++) k+=`<button data-act="key" data-n="${n}">${m===3?'T':m===2?'D':''}${n}</button>`;
     k+=`<button class="sp" data-act="key" data-n="25">25</button><button class="sp" data-act="key" data-n="50">Bull</button><button class="sp" data-act="key" data-n="0" style="grid-column:span 3">Miss</button></div></div>`;
     area.innerHTML=k;
   }
+}
+function mountBoard(area){
+  const bot=isBot(S.game,S.game.cur)&&!dispOn();
+  if(!boardEl||boardSkin!==P.skin){if(boardEl)boardEl.remove();boardEl=buildBoard();boardSkin=P.skin}
+  area.appendChild(boardEl);
+  boardEl.querySelector('.botnote').hidden=!bot;
+  if(bot) boardEl.querySelector('.botnote').textContent=`${S.game.players[S.game.cur]} wirft …`;
+  drawMarks();
 }
 function buildBoard(){
   const wrap=document.createElement('div');wrap.className='boardwrap';
@@ -1494,15 +1986,18 @@ function drawMarks(){
   shownKey=key;shownDarts=darts.length;
 }
 
+const A_voicetest=()=>{const pv=P.voice;P.voice=true;say(ansage(140),'Rest '+zahl(161)+'.');P.voice=pv};
 function voicePicker(){
   if(!P.voice||!VOICES.length) return '';
+  const who=`<div class="optrow"><span>Ansager</span><div class="seg">${Object.keys(CALLERS).map(k=>`<button data-act="caller" data-v="${k}" aria-pressed="${caller()===CALLERS[k]}">${CALLERS[k].name}</button>`).join('')}</div></div>`;
+  if(caller().voice) return who+`<div class="optrow"><div class="vrow"><button class="btn2" data-act="voicetest">Probe</button></div></div>`;
   const auto=bestVoice();
-  return `<div class="optrow"><span>Stimme</span><div class="vrow"><select id="voicesel" aria-label="Stimme für die Ansage"><option value="">Automatisch${auto?' ('+esc(auto.name.replace(/Microsoft |Google |\(.*?\)/g,'').trim())+')':''}</option>${VOICES.map(v=>`<option value="${esc(v.name)}" ${P.voiceName===v.name?'selected':''}>${esc(v.name)}</option>`).join('')}</select><button class="btn2" data-act="voicetest">Probe</button></div></div>`;
+  return who+`<div class="optrow"><span>Stimme</span><div class="vrow"><select id="voicesel" aria-label="Stimme für die Ansage"><option value="">Automatisch${auto?' ('+esc(auto.name.replace(/Microsoft |Google |\(.*?\)/g,'').trim())+')':''}</option>${VOICES.map(v=>`<option value="${esc(v.name)}" ${P.voiceName===v.name?'selected':''}>${esc(v.name)}</option>`).join('')}</select><button class="btn2" data-act="voicetest">Probe</button></div></div>`;
 }
 function prefToggles(){
   const t=(k,a,b)=>`<button class="tog" data-act="pref" data-k="${k}" aria-pressed="${P[k]}"><span>${a}<small>${b}</small></span><i></i></button>`;
   return `<div class="optrow"><span>Design</span><div class="seg"><button data-act="skin" data-v="space" aria-pressed="${P.skin==='space'}">Hyperraum</button><button data-act="skin" data-v="classic" aria-pressed="${P.skin==='classic'}">Klassisch</button></div></div>`+
-    t('sound','Sound','Treffer, Bust, 180 und Sieg')+t('voice','Ansage','Sagt den geworfenen Wert und den Rest an')+voicePicker()+t('aid','Zielhilfe','Markiert das beste Feld und zeigt Checkout-Wege')+t('anim','Animationen','Konfetti bei 180, Checks und Siegen');
+    t('sound','Sound','Treffer, Bust, 180 und Sieg')+(P.sound?`<div class="optrow"><span>Geräusche</span><div class="vrow"><button class="btn2" data-act="sfxtest">Probe hören</button></div></div>`:'')+t('voice','Ansage','Sagt den geworfenen Wert und den Rest an')+voicePicker()+t('aid','Zielhilfe','Markiert das beste Feld und zeigt Checkout-Wege')+t('anim','Animationen','Konfetti bei 180, Checks und Siegen');
 }
 function currentOuts(g){
   const p=g.cur,left=3-g.turn.length;
@@ -1517,7 +2012,7 @@ function sheetView(){
     const alts=checkoutAlts(o.rem,o.left,o.out),outName={double:'Double Out',master:'Master Out',straight:'Straight Out'}[o.out];
     return `<div class="sheet" data-act="closesheet"><div class="box" data-stop><h2>Wege für ${o.rem}</h2><p>${o.left} ${o.left===1?'Dart':'Darts'} übrig · ${outName}. Oben steht der empfohlene Weg.</p><div class="outs">${alts.map(r=>`<div><b>${r.map(lab).join(' · ')}</b><span>${r.length} ${r.length===1?'Dart':'Darts'}</span></div>`).join('')}</div><button class="btn2" data-act="closesheet">Schließen</button></div></div>`;
   }
-  if(S.sheet==='menu') return `<div class="sheet" data-act="closesheet"><div class="box" data-stop><h2>Spiel pausiert</h2><p>Der Spielstand bleibt gespeichert, bis du ein neues Spiel startest.</p><button class="btn2" data-act="camcalib">Kamera ausrichten</button>${prefToggles()}<button class="btn2" data-act="closesheet">Weiterspielen</button><button class="btn2" data-act="home">Zum Startbildschirm</button><button class="btn2 warn" data-act="${S.confirmAbandon?'abandon':'askabandon'}">${S.confirmAbandon?'Wirklich abbrechen? Das Spiel wird nicht gespeichert':'Spiel abbrechen'}</button></div></div>`;
+  if(S.sheet==='menu') return `<div class="sheet" data-act="closesheet"><div class="box" data-stop><h2>Spiel pausiert</h2><p>Der Spielstand bleibt gespeichert, bis du ein neues Spiel startest.</p><div class="optrow"><span>Kamera</span><div class="seg"><button data-act="cammode" data-v="multi" aria-pressed="${camMulti()}">USB-Kameras</button><button data-act="cammode" data-v="phone" aria-pressed="${!camMulti()}">Handykamera</button></div></div><button class="btn2" data-act="camcalib">${camMulti()?'Kameras einrichten':'Kamera ausrichten'}</button>${prefToggles()}<button class="btn2" data-act="closesheet">Weiterspielen</button><button class="btn2" data-act="home">Zum Startbildschirm</button><button class="btn2 warn" data-act="${S.confirmAbandon?'abandon':'askabandon'}">${S.confirmAbandon?'Wirklich abbrechen? Das Spiel wird nicht gespeichert':'Spiel abbrechen'}</button></div></div>`;
   if(S.sheet==='leg'){const w=g.pause.winner;return `<div class="sheet"><div class="box"><h2>${esc(g.players[w])} gewinnt Leg ${g.leg+1}</h2><p>Stand ${g.legsWon.join(' : ')} · First to ${g.legsToWin}</p><div class="row"><button class="btn2" data-act="undo">Zurück</button><button class="cta" data-act="nextleg">Nächstes Leg</button></div></div></div>`}
   if(S.sheet==='result'){
     const multi=g.players.length>1,M=MODES[g.mode];
@@ -1531,11 +2026,12 @@ function sheetView(){
 function render(){
   const app=document.getElementById('app');
   if(S.view==='game'&&S.game){app.innerHTML=gameView()+sheetView();mountInput()}
-  else{if(CAM.stream)camStop();const st=document.querySelector('.home')?.scrollTop||0;app.innerHTML=homeView();const hm=document.querySelector('.home');if(hm)hm.scrollTop=st}
+  else{camStopAll();const st=document.querySelector('.home')?.scrollTop||0;app.innerHTML=homeView();const hm=document.querySelector('.home');if(hm)hm.scrollTop=st}
   scheduleBot();
 }
 
 /* ================= Events ================= */
+let INST=null;
 const ACT={
   tab:d=>{S.tab=d.v;S.confirmDel=null;render()},
   opt:d=>{let v=d.v;if(v==='true')v=true;else if(v==='false')v=false;else if(/^\d+$/.test(v))v=+v;S.setup[d.k]=v;S.err='';store.set('setup',S.setup);render()},
@@ -1546,24 +2042,37 @@ const ACT={
   delp:d=>{S.setup.players.splice(+d.i,1);S.setup.bots.splice(+d.i,1);S.setup.colors.splice(+d.i,1);S.pick=null;store.set('setup',S.setup);render()},
   pickc:d=>{S.pick=S.pick===+d.i?null:+d.i;render()},
   setc:d=>{S.setup.colors[+d.i]=d.c;S.pick=null;store.set('setup',S.setup);render()},
-  start:()=>newGame(),
+  start:()=>{MC.home=false;if(camMulti()&&Object.keys(MC.calib).length>1)S.input='cam';newGame()},
   resume:()=>{S.view='game';wake();render()},
   menu:()=>{S.sheet='menu';S.confirmAbandon=false;render()},
   outs:()=>{S.sheet='outs';render()},
   skin:d=>{P.skin=d.v;savePrefs();applySkin();render()},
-  voicetest:()=>{const pv=P.voice;P.voice=true;say('Hundertvierzig. Rest: einhunderteinundsechzig');P.voice=pv},
-  weiter:()=>{if(S.input==='cam')camResync();if(dispOn()){S.disp=null;render()}else endTurnEarly()},
-  camcalib:()=>{S.sheet=null;if(S.input!=='cam'){S.input='cam';store.set('input','cam')}render();const t=setInterval(()=>{if(CAM.stream&&CAM.video&&CAM.video.videoWidth){clearInterval(t);camOpenCalib()}},150);setTimeout(()=>clearInterval(t),10000)},
-  pref:d=>{P[d.k]=!P[d.k];savePrefs();if(d.k==='sound'&&P.sound){ac();tone(880,0,.12,'sine',.1)}if(d.k==='voice'){if(P.voice)say('Ansage an');else try{speechSynthesis.cancel()}catch(e){}}render()},
+  sfxtest:()=>sfx.test(),
+  caller:d=>{P.caller=d.v;savePrefs();render();A_voicetest()},
+  voicetest:()=>A_voicetest(),
+  weiter:()=>{if(S.input==='cam'){if(!camMulti())camResync();else{MC.unsure=false;if(dispOn()&&MC.count>0)MC.hold=true}}if(dispOn()){S.disp=null;render()}else endTurnEarly()},
+  camcalib:()=>{S.sheet=null;if(S.input!=='cam'){S.input='cam';store.set('input','cam')}render();if(camMulti()){mcStart().then(ok=>{if(ok)mcOpenSetup()});return}const t=setInterval(()=>{if(CAM.stream&&CAM.video&&CAM.video.videoWidth){clearInterval(t);camOpenCalib()}},150);setTimeout(()=>clearInterval(t),10000)},
+  pref:d=>{P[d.k]=!P[d.k];savePrefs();if(d.k==='sound'&&P.sound)droid(0,4);if(d.k==='voice'){if(P.voice)say('Ansage an');else hush()}render()},
   closesheet:()=>{S.sheet=null;render()},
   home:()=>leaveGame(false),
   askabandon:()=>{S.confirmAbandon=true;render()},
   abandon:()=>leaveGame(true),
   undo:()=>undo(),
   endturn:()=>endTurnEarly(),
-  toggleInput:()=>{if(S.input==='cam')camStop();S.input=S.input==='board'?'keys':'board';store.set('input',S.input);render()},
-  camtoggle:()=>{if(S.input==='cam'){camStop();S.input='board'}else{S.input='cam';CAM.count=0;CAM.ref=CAM.empty=CAM.prev=null}store.set('input',S.input);render()},
+  toggleInput:()=>{if(S.input==='cam')camStopAll();S.input=S.input==='board'?'keys':'board';store.set('input',S.input);render()},
+  camtoggle:()=>{if(S.input==='cam'){camStopAll();S.input='board'}else{S.input='cam';CAM.count=0;CAM.ref=CAM.empty=CAM.prev=null}store.set('input',S.input);render()},
   calib:()=>camOpenCalib(),
+  cammode:d=>{camStopAll();P.camMode=d.v;savePrefs();render()},
+  camhome:(d,el)=>{if(MC.home)return;MC.home=true;S.err='';el.textContent='Kameras starten …';
+    mcStart().then(ok=>{if(!MC.home)return;if(ok&&S.view==='home'){mcOpenSetup();return}const e=MC.err;MC.home=false;if(S.view==='home'){S.err=e||'Keine Kamera gefunden.';render()}})},
+  mcsetup:d=>{if(MC.on)mcOpenSetup(d.i===undefined?undefined:+d.i);else{MC.err='';mcStart().then(ok=>{if(ok)mcOpenSetup()})}},
+  mcempty:()=>{if(!MC.on)return;const w=camPulling();mcResync();MC.unsure=false;mcStatus('Leere Scheibe wird gemerkt …');if(w){S.disp=null;render()}},
+  mctab:d=>{MC.sel=+d.i;MC.drag=-1;mcSetupText();mcDrawSetup()},
+  mcback:()=>{mcPts().pop();mcSetupText();mcDrawSetup()},
+  mcclear:()=>{mcPts().length=0;mcSetupText();mcDrawSetup()},
+  mcsnap:()=>{if(mcPts().length===4)mcSavePts(true)},
+  mcdone:()=>mcCloseSetup(),
+  install:()=>{const e=INST;if(!e)return;INST=null;e.prompt();e.userChoice.finally(()=>render())},
   calibdone:()=>camCloseCalib(true),
   calibreset:()=>{CAM.pts=[];camCalibText()},
   calibundo:()=>{CAM.pts.pop();camCalibText()},
@@ -1581,14 +2090,17 @@ const ACT={
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
   if(el.dataset.act==='closesheet'&&el.classList.contains('sheet')&&e.target.closest('[data-stop]'))return;
-  const f=ACT[el.dataset.act];if(f){e.preventDefault();f(el.dataset)}
+  const f=ACT[el.dataset.act];if(f){e.preventDefault();f(el.dataset,el)}
 });
-document.addEventListener('change',e=>{if(e.target.id==='voicesel'){P.voiceName=e.target.value;savePrefs();say('Sechzig. Rest: vierhunderteinundvierzig')}});
+document.addEventListener('change',e=>{if(e.target.id==='voicesel'){P.voiceName=e.target.value;savePrefs();say('Sechzig.','Rest '+zahl(441)+'.')}});
 document.addEventListener('input',e=>{const i=e.target.dataset.pi;if(i!==undefined){S.setup.players[+i]=e.target.value;store.set('setup',S.setup)}});
 
 // Installierte Version (GitHub Pages): Offline-Speicher aktivieren
 if('serviceWorker' in navigator&&window===window.top&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-window.__oche={CAM,camSetupCalib,camAttach,hApply,solveH,S,checkout,hitAt,throwDart,newGame,MODES,botThrow,endTurnEarly};
+// Als App installieren (Edge/Chrome am PC und Android)
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(S.view==='home')render()});
+window.addEventListener('appinstalled',()=>{INST=null;if(S.view==='home')render()});
+window.__oche={breath,P,ansage,callerVoice,sfx,zahl,bestVoice,MC,mcGrab,mcDiff,mcAxis,mcFuse,mcSnap,mcApplyCalib,CAM,camSetupCalib,camAttach,hApply,solveH,S,checkout,hitAt,throwDart,newGame,MODES,botThrow,endTurnEarly};
 render();
 })();
 </script>
